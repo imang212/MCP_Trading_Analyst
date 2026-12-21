@@ -1,0 +1,41 @@
+[project]
+name = "mcp-trading-analyst"
+version = "0.1.0"
+description = "Market analytics MCP server (FastMCP + DuckDB cache + yfinance) with optional Prophet forecasting and Streamlit dashboard."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp>=2.0.0",
+    "duckdb>=1.1.0",
+    "yfinance>=0.2.50",
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+dashboard = [
+    "streamlit>=1.39.0",
+    "plotly>=5.24.0",
+]
+forecast = [
+    "prophet>=1.1.5",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[project.scripts]
+mcp-trading-analyst = "mcp_trading_analyst.mcp_server.server:main"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_trading_analyst"]

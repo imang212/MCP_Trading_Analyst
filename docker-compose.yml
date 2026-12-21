@@ -1,0 +1,38 @@
+services:
+  mcp-server:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - uv sync && uv run mcp-trading-analyst --transport streamable-http --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - ./data:/app/data
+      - uv-cache:/root/.cache/uv
+    environment:
+      - MCP_TRADING_DATA_DIR=/app/data
+
+  dashboard:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - uv sync --extra dashboard && uv run streamlit run src/mcp_trading_analyst/dashboard/app.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app
+      - ./data:/app/data
+      - uv-cache:/root/.cache/uv
+    environment:
+      - MCP_TRADING_DATA_DIR=/app/data
+      - MCP_SERVER_URL=http://mcp-server:8000/mcp
+    depends_on:
+      - mcp-server
+
+volumes:
+  uv-cache:
