@@ -167,3 +167,23 @@ def load_ohlcv_history(
             [symbol, period, interval, now_utc],
         )
         return fresh
+
+def search_tickers(query: str, max_results: int = 5) -> list[dict[str, str | None]]:
+    """Search Yahoo Finance for ticker symbols matching a company name or keyword."""
+    cleaned = query.strip()
+    if not cleaned:
+        raise ValueError("Search query cannot be empty.")
+    import yfinance as yf
+    limit = max(1, min(int(max_results), 20))
+    search = yf.Search(cleaned, max_results=limit)
+    quotes = getattr(search, "quotes", None) or []
+    return [
+        {
+            "symbol": item.get("symbol"),
+            "name": item.get("shortname") or item.get("longname"),
+            "exchange": item.get("exchange"),
+            "quote_type": item.get("quoteType"),
+        }
+        for item in quotes
+        if item.get("symbol")
+    ]

@@ -13,7 +13,9 @@ from mcp_trading_analyst.core.consensus import compute_consensus
 from mcp_trading_analyst.core.forecast import forecast_asset
 from mcp_trading_analyst.core.indicators import compute_all_indicators
 from mcp_trading_analyst.core.monte_carlo import run_monte_carlo_simulation
+from mcp_trading_analyst.core.market_data import search_tickers
 
+SearchFn = Callable[[str, int], list[dict[str, str | None]]]
 DataLoader = Callable[[str, str, str], pd.DataFrame]
 
 
@@ -23,9 +25,16 @@ def _round_or_none(value: object, digits: int = 4) -> float | None:
     return round(float(value), digits)
 
 
-def register_tools(mcp: FastMCP, load_data: DataLoader) -> None:
+def register_tools(mcp: FastMCP, load_data: DataLoader, search_fn: SearchFn = search_tickers,) -> None:
     """Register analytical tools on the given FastMCP server."""
-
+    @mcp.tool()
+    def search_ticker(query: str, max_results: int = 5) -> dict:
+        """Resolve a company name or keyword to Yahoo Finance ticker symbols.
+        Call this before analysis tools when the exact ticker or exchange suffix
+        is uncertain (e.g. European listings like .PR, .HE, .DE).
+        """
+        matches = search_fn(query, max_results)
+        return {"query": query.strip(), "count": len(matches), "matches": matches}
     @mcp.tool()
     def analyze_asset(
         ticker: str,

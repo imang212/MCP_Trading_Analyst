@@ -1,32 +1,34 @@
 """Interactive view calling MCP tools directly and inspecting JSON responses."""
-
 from __future__ import annotations
-
 import os
-
 import streamlit as st
-
 from mcp_trading_analyst.core.config import DEFAULT_WATCHLIST
 from mcp_trading_analyst.dashboard.components.mcp_panel import call_mcp_tool
+from mcp_trading_analyst.dashboard.components.ticker_selector import render_ticker_selector
 
 st.title("MCP Analyst")
-
 server_url = st.text_input(
     "MCP Server URL (leave blank to use local in-memory server)",
     value=os.getenv("MCP_SERVER_URL", ""),
 )
-
 tool_name = st.selectbox(
     "Tool",
     ["analyze_asset", "scan_market", "run_monte_carlo", "backtest", "forecast"],
 )
-
 arguments: dict = {}
 if tool_name == "scan_market":
-    tickers = st.multiselect("Tickers", DEFAULT_WATCHLIST, default=DEFAULT_WATCHLIST[:4])
-    arguments = {"tickers": tickers, "period": "6mo"}
+    selected = st.multiselect("Tickers", DEFAULT_WATCHLIST, default=DEFAULT_WATCHLIST[:4])
+    custom_raw = st.text_input(
+        "Custom tickers (comma-separated)",
+        placeholder="e.g. TSLA, CEZ.PR, EURUSD=X",
+    )
+    tickers = list(dict.fromkeys([*selected, *(t.strip().upper() for t in custom_raw.split(",") if t.strip())]))
+    arguments = {"tickers": tickers or None, "period": "6mo"}
 else:
-    ticker = st.selectbox("Ticker", DEFAULT_WATCHLIST, index=0)
+    ticker = render_ticker_selector(DEFAULT_WATCHLIST, key_prefix="mcp", in_sidebar=False)
+    if not ticker:
+        st.info("Vyber aktivum nebo zadej vlastní ticker / název firmy.")
+        st.stop()
     arguments = {"ticker": ticker}
     if tool_name in {"run_monte_carlo", "forecast"}:
         arguments["horizon_days"] = int(st.number_input("Horizon (days)", min_value=5, max_value=180, value=30))
